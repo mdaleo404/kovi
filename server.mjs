@@ -13,7 +13,7 @@ import { json, randomId, cleanText } from './lib/security.mjs';
 import { info, warn, error as logError } from './lib/logger.mjs';
 import { createBackupArchive, sendBooksCsv, sendHighlightsMarkdown } from './lib/exports.mjs';
 
-const VERSION = '2026.11.13';
+const VERSION = '2026.12.11';
 const MIN_COVER_PLUGIN_VERSION = '2026.09.25';
 const MIN_INCREMENTAL_PLUGIN_VERSION = '2026.09.25';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
