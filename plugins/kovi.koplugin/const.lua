@@ -1,1 +1,1 @@
-return { VERSION = "2026.09.25" }
+return { VERSION = "2026.12.11" }

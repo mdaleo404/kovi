@@ -100,6 +100,8 @@ Copy the entire `plugins/kovi.koplugin` directory to:
 KOReader/plugins/kovi.koplugin
 ```
 
+If you are migrating from KOInsight, disable `koinsight.koplugin` in KOReader's plugin manager or delete its folder first. kovi versions before 2026.12.11 reused KoInsight's internal Lua module names, which let KOReader load KoInsight's settings code instead of kovi's and crash the **Tools → kovi** menu.
+
 Restart KOReader. In kovi open **Devices → Pair a KOReader** and generate a code. On the reader open **Tools → kovi → Pair / change server**, enter a URL that the reader can actually reach (normally the kovi server's LAN address, such as `http://192.168.1.23:3000`) and the code.
 
 **Do not use `localhost`, `127.0.0.1`, or `0.0.0.0` on the reader.** Those point at the reader itself or are not a routable destination.
@@ -217,13 +219,13 @@ The suite covers incremental sync cursors/overlap, changed-sidecar/tombstone plu
 Browser ──raw SQLite PUT──▶ kovi HTTP server ─▶ validated read-only import
                                   │
 KOReader plugin ─Bearer JSON──────┤──▶ app SQLite (`data/kovi.sqlite`)
-      │        incremental cursor  │        ├── sync runs / diagnostics
-      │        + sidecar versions  │        └── durable cover jobs/history
+      │       incremental cursor  │        ├── sync runs / diagnostics
+      │       + sidecar versions  │        └── durable cover jobs/history
       │                           │
       ├──── `.sdr` annotations ───┤
       └──── requested ebook cover ┤──▶ validated exact-edition cover cache
                                   │
-                                  ├──▶ ISBN ─▶ Open Library Covers ─────────────┐
+                                  ├──▶ ISBN ─▶ Open Library Covers ───────────────┐
                                   ├──▶ Open Library edition search ───────────────┤
                                   ├──▶ Calibre metadata-source federation ────────┤
                                   ├──▶ Calibre IDs ─▶ Google Books cover URL ─────┤──▶ validated local cover cache

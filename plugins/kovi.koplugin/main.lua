@@ -3,12 +3,23 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
 local NetworkMgr = require("ui/network/manager")
-local Settings = require("settings")
-local Upload = require("upload")
+local Settings = require("./settings")
+local Upload = require("./upload")
 local const = require("./const")
 
+-- KOReader shares `package.loaded` between plugins. A sibling plugin that ships the same bare
+-- module names, or a second, older kovi copy, can still hand us a Settings object without these
+-- methods, so the menu and suspend handlers never call them unchecked.
+local function canSyncOnSuspend(settings)
+    return settings ~= nil and type(settings.getSyncOnSuspend) == "function" and settings:getSyncOnSuspend() == true
+end
+
+local function toggleSyncOnSuspend(settings)
+    if settings ~= nil and type(settings.toggleSyncOnSuspend) == "function" then settings:toggleSyncOnSuspend() end
+end
+
 local kovi = WidgetContainer:extend({ name="kovi", is_doc_only=false })
-function kovi:init() self.ui.menu:registerToMainMenu(self); self.settings=Settings:new() end
+function kovi:init() self.settings=Settings:new(); self.ui.menu:registerToMainMenu(self) end
 
 function kovi:showMessage(text) UIManager:show(InfoMessage:new({text=_(text),timeout=4})) end
 function kovi:pair()
@@ -44,14 +55,14 @@ function kovi:testConnection()
     end)
 end
 
-function kovi:onSuspend() if self.settings:getSyncOnSuspend() then self:sync(true) end end
-function kovi:onPowerOff() if self.settings:getSyncOnSuspend() then self:sync(true) end end
+function kovi:onSuspend() if canSyncOnSuspend(self.settings) then self:sync(true) end end
+function kovi:onPowerOff() if canSyncOnSuspend(self.settings) then self:sync(true) end end
 function kovi:addToMainMenu(menu_items)
     menu_items.kovi={text=_("kovi"),sorting_hint="tools",sub_item_table={
         {text=_("Sync now"),callback=function() self:sync(false) end,separator=true},
         {text=_("Pair / change server"),callback=function() self:pair() end},
         {text=_("Test server connection"),callback=function() self:testConnection() end},
-        {text=_("Sync on suspend"),checked_func=function() return self.settings:getSyncOnSuspend() end,callback=function() self.settings:toggleSyncOnSuspend() end},
+        {text=_("Sync on suspend"),checked_func=function() return canSyncOnSuspend(self.settings) end,callback=function() toggleSyncOnSuspend(self.settings) end},
         {text=_("About kovi"),callback=function() self:showMessage("kovi secure sync plugin · v"..const.VERSION) end},
     }}
 end

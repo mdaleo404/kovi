@@ -4,7 +4,7 @@ local logger = require("logger")
 local socket = require("socket")
 local http = require("socket.http")
 local JSON = require("json")
-local RawHttp = require("raw_http")
+local RawHttp = require("./raw_http")
 local const = require("./const")
 
 local function decode_json(content)

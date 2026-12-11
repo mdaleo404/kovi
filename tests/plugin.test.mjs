@@ -60,6 +60,33 @@ test('plugin uses a persisted sync cursor with a one-day reading overlap',()=>{
   assert.match(dbReader,/function Reader\.progressData\(sync_cursor, books\)/);assert.match(dbReader,/OVERLAP_SECONDS = 24 \* 60 \* 60/);assert.match(dbReader,/cursor - OVERLAP_SECONDS/);assert.match(dbReader,/start_time >=/);
 });
 
+test('plugin loads its own modules by relative path so bare module names from other plugins cannot shadow them',()=>{
+  const sources={
+    main,call_api:callApi,raw_http:rawHttp,upload,annotation_reader:annotations,settings,
+    db_reader:fs.readFileSync(new URL('../plugins/kovi.koplugin/db_reader.lua', import.meta.url),'utf8'),
+    cover_reader:fs.readFileSync(new URL('../plugins/kovi.koplugin/cover_reader.lua', import.meta.url),'utf8'),
+  };
+  const internal=/require\(['"](settings|upload|call_api|raw_http|db_reader|annotation_reader|cover_reader|const)['"]\)/;
+  for(const [name,source] of Object.entries(sources)) assert.doesNotMatch(source,internal,`${name}.lua must require sibling modules as "./…"`);
+  const expected={main:['./settings','./upload'],upload:['./call_api','./raw_http','./db_reader','./annotation_reader','./cover_reader'],call_api:['./raw_http']};
+  for(const [name,modules] of Object.entries(expected)){
+    for(const module of modules) assert.match(sources[name],new RegExp(`require\\("${module.replace('.','\\.')}"\\)`),`${name}.lua must require ${module}`);
+  }
+});
+
+test('plugin menu and suspend handlers cannot crash KOReader when the settings module is shadowed',()=>{
+  assert.match(main,/local function canSyncOnSuspend/);
+  assert.doesNotMatch(main,/self\.settings:getSyncOnSuspend\(\)/);
+  assert.doesNotMatch(main,/self\.settings:toggleSyncOnSuspend\(\)/);
+  assert.match(main,/function kovi:onSuspend\(\) if canSyncOnSuspend\(self\.settings\) then/);
+  assert.match(main,/function kovi:onPowerOff\(\) if canSyncOnSuspend\(self\.settings\) then/);
+  assert.match(main,/checked_func=function\(\) return canSyncOnSuspend\(self\.settings\) end/);
+  assert.match(main,/callback=function\(\) toggleSyncOnSuspend\(self\.settings\) end/);
+  const init=main.indexOf('function kovi:init()');
+  assert.ok(init>=0,'kovi:init is missing');
+  assert.ok(main.indexOf('self.settings=Settings:new()',init)<main.indexOf('self.ui.menu:registerToMainMenu(self)',init),'settings must exist before the menu is registered');
+});
+
 test('plugin only opens changed annotation sidecars and sends deletion tombstones',()=>{
   assert.match(upload,/kovi_annotation_versions/);assert.match(upload,/Annotations\.changed\(previous_versions\)/);assert.match(upload,/saveSetting\("kovi_annotation_versions", annotation_versions\)/);
   assert.match(annotations,/lfs/);assert.match(annotations,/signature/);assert.match(annotations,/previous_versions/);assert.match(annotations,/present_md5/);assert.match(annotations,/annotations = \{\}/);
