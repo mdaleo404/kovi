@@ -93,6 +93,17 @@ test('mobile keeps the light-dark theme switch visible',()=>{
   assert.match(css,/@media\(max-width:760px\)[\s\S]*?\.top-actions \.icon-button\{display:grid\}/);
 });
 
+test('status page names the running app and latest plugin versions',()=>{
+  assert.match(html,/Local-first · your data stays here/);
+  assert.doesNotMatch(html,/sidebarVersion/);
+  assert.match(html,/id="statusVersion"/);
+  assert.match(source,/statusVersion/);
+  assert.match(source,/latest plugin \$\{d\.latest_plugin_version\|\|'unknown'\}/);
+  assert.match(css,/\.status-version\{/);
+  assert.match(css,/\.status-version:empty\{display:none\}/);
+  assert.doesNotMatch(css,/sidebar-version/);
+});
+
 test('reading time card uses the explicit all-time total instead of taking an arbitrary max',()=>{
   assert.match(source,/all_time_reading_seconds/);
   assert.doesNotMatch(source,/Math\.max\(d\.total_read_time/);
