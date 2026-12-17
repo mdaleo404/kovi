@@ -7,6 +7,12 @@ ignore:
   - vulnerability: CVE-2026-136270
     package:
       name: libc6
+  - vulnerability: CVE-2026-150246
+    package:
+      name: login.defs
+  - vulnerability: CVE-2026-150246
+    package:
+      name: passwd
   - vulnerability: CVE-2026-84243
     package:
       name: libc-bin
